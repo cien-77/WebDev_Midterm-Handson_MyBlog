@@ -38,8 +38,24 @@ class User extends Authenticatable
         return $this->belongsTo(Status::class);
     }
 
+    protected static function booted(): void
+    {
+        static::forceDeleting(function (User $user) {
+            $user->comments()->delete();
+
+            // Permanently remove all blogs (including trashed) belonging to this user
+            $user->blogs()->withTrashed()->get()->each->forceDelete();
+        });
+    }
+
     public function blogs(): HasMany
     {
         return $this->hasMany(Blog::class);
     }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+    
 }

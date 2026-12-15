@@ -66,6 +66,7 @@ class BlogController extends Controller
     public function show(Blog $blog): View
     {
         $blog->load(['user', 'category', 'tags']);
+        $users = User::orderBy('name')->get();
 
         return view('blogs.show', compact('blog'));
     }

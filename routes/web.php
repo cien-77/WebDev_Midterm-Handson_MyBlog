@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', fn () => redirect()->route('blogs.index'));
 
@@ -26,3 +28,12 @@ Route::delete('/trash/blogs/{id}/force-delete', [BlogController::class, 'forceDe
 
 // Blogs (1.3, 1.4, 1.5)
 Route::resource('blogs', BlogController::class);
+
+
+// Existing blog routes (ensure index supports ?tag_id= and show is registered)
+Route::get('/blogs', [BlogController::class, 'index'])->name('blogs.index');
+Route::get('/blogs/{id}', [BlogController::class, 'show'])->name('blogs.show');
+
+// Comment routes (Section 1.5)
+Route::post('/blogs/{blog}/comments', [CommentController::class, 'store'])->name('comments.store');
+Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');

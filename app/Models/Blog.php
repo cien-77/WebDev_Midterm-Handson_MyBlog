@@ -6,20 +6,29 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Blog extends Model
 {
-    use HasFactory;
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'user_id',
-        'category_id',
         'title',
         'description',
         'body',
+        'user_id',
+        'category_id',
+        'status_id',
     ];
+
+    protected static function booted(): void
+    {
+        static::forceDeleting(function (Blog $blog) {
+            $blog->comments()->delete();
+            $blog->tags()->detach();
+        });
+    }
 
     public function user(): BelongsTo
     {
@@ -34,5 +43,12 @@ class Blog extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 }
