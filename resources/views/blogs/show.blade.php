@@ -1,3 +1,5 @@
+@extends('layout')
+
 @php
     $renderedBody = $safeBody ?? (class_exists(\App\Support\HtmlSanitizer::class)
         ? \App\Support\HtmlSanitizer::clean($blog->body ?? '')
@@ -7,168 +9,222 @@
     $blogComments = $blog->comments ?? collect();
 @endphp
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $blog->title }} - MyBlog</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
-    {{-- Top Menu --}}
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand" href="{{ route('blogs.index') }}">MyBlog</a>
-            <div class="navbar-nav">
-                <a class="nav-link" href="{{ route('users.index') }}">Users</a>
-                <a class="nav-link active" href="{{ route('blogs.index') }}">Blogs</a>
-                @if (\Illuminate\Support\Facades\Route::has('trash.index'))
-                    <a class="nav-link" href="{{ route('trash.index') }}">Trash</a>
-                @endif
-            </div>
-        </div>
-    </nav>
+@section('title', $blog->title)
 
-    <main class="container py-4">
-        {{-- Flash Banner --}}
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
+@section('content')
+    <style>
+        .blog-back-link {
+            margin-bottom: 1rem;
+        }
 
-        <div class="mb-3">
-            <a href="{{ route('blogs.index') }}" class="text-decoration-none">← Back to Blogs</a>
-        </div>
+        .blog-detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
 
-        <article class="mb-5">
-            {{-- 1. Blog title --}}
-            <h1 class="mb-2">{{ $blog->title }}</h1>
+        .blog-detail-separator {
+            color: #94a3b8;
+        }
 
-            {{-- 2. Meta line: author, category badge (if any), tags, date --}}
-            <div class="d-flex flex-wrap align-items-center gap-2 text-muted small mb-4">
-                <span>
-                    By <strong class="text-dark">{{ $blog->user->name ?? 'Unknown Author' }}</strong>
+        .blog-category {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            color: #0f172a;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .blog-tags {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .blog-tag {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 9999px;
+            background: #f1f5f9;
+            color: #334155;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .blog-tag:hover {
+            text-decoration: underline;
+        }
+
+        .blog-body {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 1rem;
+            overflow-wrap: anywhere;
+        }
+
+        .comments-heading {
+            margin: 0 0 1rem;
+            font-size: 1.35rem;
+        }
+
+        .comment-card {
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .comment-meta {
+            margin-left: 0.5rem;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        .empty-comments {
+            color: #475569;
+        }
+
+        .comment-text {
+            margin: 0;
+        }
+
+        .required-mark {
+            color: #dc2626;
+        }
+    </style>
+
+    @if (session('success'))
+        <div class="alert-success">{{ session('success') }}</div>
+    @endif
+
+    <a href="{{ route('blogs.index') }}" class="btn-primary blog-back-link">← Back to Blogs</a>
+
+    <article class="card">
+        <h1>{{ $blog->title }}</h1>
+
+        <div class="blog-detail-meta">
+            <span>By <strong>{{ $blog->user->name ?? 'Unknown Author' }}</strong></span>
+
+            @if ($blog->created_at)
+                <span class="blog-detail-separator">·</span>
+                <span>{{ $blog->created_at->format('M j, Y') }}</span>
+            @endif
+
+            @if ($blog->category)
+                <span class="blog-detail-separator">·</span>
+                <span
+                    class="blog-category"
+                    style="background-color: {{ $blog->category->color ?? '#e2e8f0' }};"
+                >
+                    {{ $blog->category->name }}
                 </span>
+            @endif
 
-                @if ($blog->created_at)
-                    <span>•</span>
-                    <span>{{ $blog->created_at->format('M j, Y') }}</span>
-                @endif
+            @if ($blog->tags && $blog->tags->isNotEmpty())
+                <span class="blog-detail-separator">·</span>
+                <span class="blog-tags">
+                    @foreach ($blog->tags as $tag)
+                        <a href="{{ route('blogs.index', ['tag_id' => $tag->id]) }}" class="blog-tag">
+                            #{{ $tag->name }}
+                        </a>
+                    @endforeach
+                </span>
+            @endif
+        </div>
 
-                @if ($blog->category)
-                    <span>•</span>
-                    <span class="badge bg-primary">{{ $blog->category->name }}</span>
-                @endif
+        <div class="blog-body">
+            {!! $renderedBody !!}
+        </div>
+    </article>
 
-                @if ($blog->tags && $blog->tags->isNotEmpty())
-                    <span>•</span>
-                    <div class="d-inline-flex flex-wrap gap-1">
-                        @foreach ($blog->tags as $tag)
-                            <a href="{{ route('blogs.index', ['tag_id' => $tag->id]) }}"
-                               class="badge bg-light text-dark border text-decoration-none">
-                                #{{ $tag->name }}
-                            </a>
+    <hr>
+
+    <section id="comments">
+        <h2 class="comments-heading">Comments ({{ $blogComments->count() }})</h2>
+
+        <div class="card">
+            <form method="POST" action="{{ route('comments.store', $blog) }}" novalidate>
+                @csrf
+
+                <div class="form-group">
+                    <label for="user_id">Comment as <span class="required-mark">*</span></label>
+                    <select
+                        name="user_id"
+                        id="user_id"
+                        class="@error('user_id') input-error @enderror"
+                        required
+                    >
+                        <option value="">-- Select a user --</option>
+                        @foreach ($commentUsers as $user)
+                            <option value="{{ $user->id }}" @selected((string) old('user_id') === (string) $user->id)>
+                                {{ $user->name }}
+                            </option>
                         @endforeach
-                    </div>
-                @endif
-            </div>
-
-            {{-- 3. Sanitized HTML body --}}
-            <div class="blog-body border-top pt-4">
-                {!! $renderedBody !!}
-            </div>
-        </article>
-
-        <hr class="my-5">
-
-        {{-- Comments Section --}}
-        <section id="comments">
-            {{-- 4. Comments heading --}}
-            <h2 class="h4 mb-4">Comments ({{ $blogComments->count() }})</h2>
-
-            {{-- 7, 8, 9. Add Comment Form --}}
-            <div class="card mb-4">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('comments.store', $blog) }}" novalidate>
-                        @csrf
-
-                        {{-- TODO Release 2: replace with the logged-in user --}}
-                        <div class="mb-3">
-                            <label for="user_id" class="form-label">Comment as <span class="text-danger">*</span></label>
-                            <select name="user_id"
-                                    id="user_id"
-                                    class="form-select @error('user_id') is-invalid @enderror"
-                                    required>
-                                <option value="">-- Select a user --</option>
-                                @foreach ($commentUsers as $user)
-                                    <option value="{{ $user->id }}" {{ (string) old('user_id') === (string) $user->id ? 'selected' : '' }}>
-                                        {{ $user->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('user_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="body" class="form-label">Comment <span class="text-danger">*</span></label>
-                            <textarea name="body"
-                                      id="body"
-                                      rows="3"
-                                      maxlength="1000"
-                                      class="form-control @error('body') is-invalid @enderror"
-                                      placeholder="Write your comment (max 1000 characters)..."
-                                      required>{{ old('body') }}</textarea>
-                            @error('body')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Post comment</button>
-                    </form>
+                    </select>
+                    @error('user_id')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
                 </div>
-            </div>
 
-            {{-- 5 & 6. Comments List (newest first) --}}
-            @forelse ($blogComments as $comment)
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <div>
-                                <strong>{{ $comment->user->name ?? 'Unknown User' }}</strong>
-                                @if ($comment->created_at)
-                                    <span class="text-muted small ms-2">{{ $comment->created_at->diffForHumans() }}</span>
-                                @endif
-                            </div>
-
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-danger"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#deleteDialog"
-                                    data-action="{{ route('comments.destroy', $comment) }}"
-                                    data-title="Delete comment?"
-                                    data-message="This comment will be permanently removed. This cannot be undone."
-                                    data-button="Delete">
-                                Delete
-                            </button>
-                        </div>
-
-                        <p class="mb-0">{!! nl2br(e($comment->body)) !!}</p>
-                    </div>
+                <div class="form-group">
+                    <label for="body">Comment <span class="required-mark">*</span></label>
+                    <textarea
+                        name="body"
+                        id="body"
+                        rows="3"
+                        maxlength="1000"
+                        placeholder="Write your comment (max 1000 characters)..."
+                        class="@error('body') input-error @enderror"
+                        required
+                    >{{ old('body') }}</textarea>
+                    @error('body')
+                        <div class="error">{{ $message }}</div>
+                    @enderror
                 </div>
-            @empty
-                <p class="text-muted">No comments yet. Be the first to comment.</p>
-            @endforelse
-        </section>
-    </main>
 
-    {{-- Single reusable delete dialog --}}
-    <x-delete-dialog />
+                <button type="submit">Post comment</button>
+            </form>
+        </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+        @forelse ($blogComments as $comment)
+            <div class="card comment-card">
+                <div class="comment-header">
+                    <div>
+                        <strong>{{ $comment->user->name ?? 'Unknown User' }}</strong>
+                        @if ($comment->created_at)
+                            <span class="comment-meta">{{ $comment->created_at->diffForHumans() }}</span>
+                        @endif
+                    </div>
+
+                    <button
+                        type="button"
+                        class="link-delete"
+                        data-action="{{ route('comments.destroy', $comment) }}"
+                        data-title="Delete comment?"
+                        data-message="This comment will be permanently removed. This cannot be undone."
+                        data-confirm-text="Delete"
+                        onclick="openDeleteDialog(this.dataset)"
+                    >
+                        Delete
+                    </button>
+                </div>
+
+                <p class="comment-text">{!! nl2br(e($comment->body)) !!}</p>
+            </div>
+        @empty
+            <p class="empty-comments">No comments yet. Be the first to comment.</p>
+        @endforelse
+    </section>
+@endsection
