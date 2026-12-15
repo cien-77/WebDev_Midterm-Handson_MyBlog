@@ -5,15 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Blog;
 use App\Models\Status;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    private const USER_STATUSES = ['Active', 'Inactive'];
+
     /**
      * Display the paginated Users list with search (?q=) and status (?status_id=) filters.
      */
@@ -36,7 +40,7 @@ class UserController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $statuses = Status::orderBy('name')->get();
+        $statuses = $this->availableStatuses();
 
         return view('users.index', compact('users', 'statuses'));
     }
@@ -47,7 +51,7 @@ class UserController extends Controller
     public function create(): View
     {
         $user = new User();
-        $statuses = Status::orderBy('name')->get();
+        $statuses = $this->availableStatuses();
 
         return view('users.form', compact('user', 'statuses'));
     }
@@ -71,7 +75,7 @@ class UserController extends Controller
      */
     public function edit(User $user): View
     {
-        $statuses = Status::orderBy('name')->get();
+        $statuses = $this->availableStatuses();
 
         return view('users.form', compact('user', 'statuses'));
     }
@@ -210,12 +214,23 @@ class UserController extends Controller
                     }
                 },
             ],
-            'status_id' => ['nullable', 'exists:statuses,id'],
+            'status_id' => [
+                'nullable',
+                Rule::exists('statuses', 'id')->whereIn('name', self::USER_STATUSES),
+            ],
         ]);
 
         // Ensure blank status always stores null.
         $validated['status_id'] = $validated['status_id'] ?? null;
 
         return $validated;
+    }
+
+    private function availableStatuses(): Collection
+    {
+        return Status::query()
+            ->whereIn('name', self::USER_STATUSES)
+            ->orderBy('name')
+            ->get();
     }
 }

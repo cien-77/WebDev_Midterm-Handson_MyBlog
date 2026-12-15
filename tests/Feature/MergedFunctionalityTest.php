@@ -104,6 +104,46 @@ class MergedFunctionalityTest extends TestCase
         $this->assertDatabaseMissing('blogs', ['user_id' => $writer->id]);
     }
 
+    public function test_user_status_options_are_limited_and_badges_are_color_coded(): void
+    {
+        $active = Status::create(['name' => 'Active']);
+        $inactive = Status::create(['name' => 'Inactive']);
+        $other = Status::create(['name' => 'Pending']);
+
+        User::create([
+            'name' => 'Active User',
+            'email' => 'active@example.com',
+            'status_id' => $active->id,
+        ]);
+        User::create([
+            'name' => 'Inactive User',
+            'email' => 'inactive@example.com',
+            'status_id' => $inactive->id,
+        ]);
+        User::create([
+            'name' => 'Unassigned User',
+            'email' => 'unassigned@example.com',
+        ]);
+
+        $this->get(route('users.create'))
+            ->assertOk()
+            ->assertSee('Active')
+            ->assertSee('Inactive')
+            ->assertDontSee('Pending');
+
+        $index = $this->get(route('users.index'))->assertOk();
+        $index->assertSee('class="badge badge-active"', false)
+            ->assertSee('class="badge badge-inactive"', false)
+            ->assertSee('No status');
+        $this->assertSame(2, substr_count($index->getContent(), 'class="badge badge-inactive"'));
+
+        $this->post(route('users.store'), [
+            'name' => 'Pending User',
+            'email' => 'pending@example.com',
+            'status_id' => $other->id,
+        ])->assertSessionHasErrors('status_id');
+    }
+
     public function test_blogs_title_search_nullable_description_tags_and_trash_flow(): void
     {
         $user = User::create(['name' => 'Alice', 'email' => 'alice@example.com']);
