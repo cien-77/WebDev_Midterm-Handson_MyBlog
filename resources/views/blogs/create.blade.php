@@ -161,7 +161,7 @@
 
             <div class="form-group">
                 <label for="body">Body</label>
-                <input type="hidden" id="body" name="body" value="{!! old('body') !!}">
+                <input type="hidden" id="body" name="body" value="{{ old('body') }}">
 
                 <div class="editor-wrapper">
                     <div class="editor-toolbar" role="toolbar" aria-label="Formatting toolbar">

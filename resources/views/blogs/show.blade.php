@@ -28,6 +28,14 @@
             <p style="font-style: italic; color: #475569;">{{ $blog->description }}</p>
         @endif
 
+        @if ($blog->tags->isNotEmpty())
+            <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem;">
+                @foreach ($blog->tags as $tag)
+                    <span class="badge" style="background-color: #f1f5f9; color: #334155;">#{{ $tag->name }}</span>
+                @endforeach
+            </div>
+        @endif
+
         <div style="margin-top: 1rem;">
             {!! $blog->body !!}
         </div>

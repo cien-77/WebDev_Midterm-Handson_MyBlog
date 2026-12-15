@@ -301,27 +301,7 @@
 
     @if ($blogs->hasPages())
         <div class="pagination-wrapper">
-            <nav class="custom-pagination" aria-label="Pagination">
-                @if ($blogs->onFirstPage())
-                    <span class="page-box disabled" aria-disabled="true">&lt;</span>
-                @else
-                    <a href="{{ $blogs->previousPageUrl() }}" class="page-box" aria-label="Previous">&lt;</a>
-                @endif
-
-                @for ($page = 1; $page <= $blogs->lastPage(); $page++)
-                    @if ($page == $blogs->currentPage())
-                        <span class="page-box active" aria-current="page">{{ $page }}</span>
-                    @else
-                        <a href="{{ $blogs->url($page) }}" class="page-box">{{ $page }}</a>
-                    @endif
-                @endfor
-
-                @if ($blogs->hasMorePages())
-                    <a href="{{ $blogs->nextPageUrl() }}" class="page-box" aria-label="Next">&gt;</a>
-                @else
-                    <span class="page-box disabled" aria-disabled="true">&gt;</span>
-                @endif
-            </nav>
+            <x-pagination :paginator="$blogs" />
         </div>
     @endif
 @endsection

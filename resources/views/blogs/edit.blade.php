@@ -85,7 +85,7 @@
                     <option value="">Select an author</option>
                     @foreach ($users as $user)
                         <option value="{{ $user->id }}" @selected(old('user_id', $blog->user_id) == $user->id)>
-                            {{ $user->name }}
+                            {{ $user->name }}@if ($user->trashed()) (In Trash)@endif
                         </option>
                     @endforeach
                 </select>
@@ -169,7 +169,7 @@
 
             <div class="form-group">
                 <label for="body">Body</label>
-                <input type="hidden" id="body" name="body" value="{!! $initialBody !!}">
+                <input type="hidden" id="body" name="body" value="{{ $initialBody }}">
 
                 <div class="editor-wrapper">
                     <div class="editor-toolbar" role="toolbar" aria-label="Formatting toolbar">
